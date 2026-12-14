@@ -1,3 +1,5 @@
+use std::net::TcpListener;
+
 use model::{CaptureResponse, CaputreRequest};
 mod model;
 use clap::Parser;
@@ -14,16 +16,16 @@ struct Cli {
     forward: Option<String>,
 }
 
-fn main() {
-    let req = CaputreRequest {
-        method: String::from("POST"),
-        uri: String::from("/api/data"),
-        header: Vec::new(),
-        body: b"Hello, Rust!".to_vec(),
-    };
+async fn process_socket<T>(socket: T) {}
 
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let cli = Cli::parse();
-    println!("{:#?}", cli);
 
-    println!("Request Body {}", req.body_as_text());
+    let addr = format!("{}:{}", cli.host, cli.port);
+
+    let listener = TcpListener::bind("127.0.0.1:8080")?;
+
+    println!("Listening on {}", addr);
+    Ok(())
 }
