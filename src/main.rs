@@ -1,6 +1,8 @@
 mod model;
 
 use clap::Parser;
+use clap::builder::Str;
+use http_body_util::BodyExt;
 use http_body_util::Full;
 use hyper::body::{Bytes, Incoming};
 use hyper::server::conn::http1;
@@ -48,6 +50,37 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 }
 
-async fn handle_request(_req: Request<Incoming>) -> Result<Response<Full<Bytes>>, Infallible> {
-    Ok(Response::new(Full::new(Bytes::from("Hello from proxy!"))))
+async fn handle_request(
+    req: hyper::Request<hyper::body::Incoming>,
+) -> Result<Response<Full<Bytes>>, Infallible> {
+    let (parts, body) = req.into_parts();
+
+    let method = parts.method.to_string();
+    let uri = parts.uri.to_string();
+    let header: Vec<(String, String)> = parts
+        .headers
+        .iter()
+        .map(|(name, value)| {
+            (
+                name.as_str().to_string(),
+                value.to_str().unwrap_or("<binary>").to_string(),
+            )
+        })
+        .collect();
+    let body_bytes = body
+        .collect()
+        .await
+        .map(|collected| collected.to_bytes().to_vec())
+        .unwrap_or_default();
+
+    let captured = CaputreRequest {
+        method,
+        uri,
+        header: header,
+        body: body_bytes,
+    };
+
+    println!("Body text: {}", captured.body_as_text());
+
+    Ok(Response::new(Full::new(Bytes::from("Captured\n"))))
 }
